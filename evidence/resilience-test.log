@@ -1,0 +1,28 @@
+# resilience test 2026-12-09T08:20:14Z
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+app-blue    2/2     2            2           54d
+app-green   2/2     2            2           54d
+     10 blue
+RESULT: PASS (10/10 responses from blue)
+== delete ONE active (blue) pod: app-blue-8449f85bd9-5tqjp
+pod "app-blue-8449f85bd9-5tqjp" deleted from bluegreen namespace
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+RESULT: PASS (5/5 responses from blue)
+deployment "app-blue" successfully rolled out
+== delete ONE inactive (green) pod: app-green-78876ffd59-mkg56, must be replaced
+pod "app-green-78876ffd59-mkg56" deleted from bluegreen namespace
+Waiting for deployment "app-green" rollout to finish: 1 of 2 updated replicas are available...
+deployment "app-green" successfully rolled out
+NAME                         READY   STATUS        RESTARTS   AGE   IP            NODE              NOMINATED NODE   READINESS GATES
+app-blue-8449f85bd9-5tqjp    1/1     Terminating   0          11m   10.42.0.113   ip-172-31-27-20   <none>           <none>
+app-blue-8449f85bd9-8lfml    1/1     Running       0          11m   10.42.0.112   ip-172-31-27-20   <none>           <none>
+app-blue-8449f85bd9-n4ln8    1/1     Running       0          24s   10.42.0.120   ip-172-31-27-20   <none>           <none>
+app-green-78876ffd59-mkg56   1/1     Terminating   0          10m   10.42.0.119   ip-172-31-27-20   <none>           <none>
+app-green-78876ffd59-xssvl   1/1     Running       0          7s    10.42.0.121   ip-172-31-27-20   <none>           <none>
+app-green-78876ffd59-zcds8   1/1     Running       0          10m   10.42.0.118   ip-172-31-27-20   <none>           <none>
