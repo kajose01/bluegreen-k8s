@@ -1,0 +1,22 @@
+# unready target test 2026-12-09T08:20:43Z
+deployment.apps/app-green patched
+NAME                         READY   STATUS    RESTARTS   AGE
+app-green-78876ffd59-xssvl   1/1     Running   0          32s
+app-green-78876ffd59-zcds8   1/1     Running   0          11m
+app-green-7b88cc9468-mw8n6   0/1     Running   0          20s
+== switch to the unready green must be REJECTED, traffic stays on blue
+08:21:03 release start: target=green previous=blue
+Waiting for deployment "app-green" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+08:21:33 REJECTED: app-green did not become ready; traffic stays on blue
+switch exit=1
+     10 blue
+RESULT: PASS (10/10 responses from blue)
+selector version: blue
+== restore
+The Deployment "app-green" is invalid: spec.template.spec.containers[0].readinessProbe.httpGet: Forbidden: may not specify more than 1 handler type
+Waiting for deployment "app-green" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+== restore (kubectl replace, after the first apply failed with 'more than 1 handler type')
+NAME        READY   UP-TO-DATE   AVAILABLE   AGE
+app-green   2/2     2            2           54d

@@ -12,3 +12,5 @@
 11:47:26 SUCCESS: traffic now goes to green (10/10 verified responses)
 11:48:00 release start: target=blue previous=green
 11:48:00 SUCCESS: traffic now goes to blue (10/10 verified responses)
+08:21:03 release start: target=green previous=blue
+08:21:33 REJECTED: app-green did not become ready; traffic stays on blue
