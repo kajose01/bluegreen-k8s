@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: kaj1/bluegreen-app:blue
+          image: kaj1/bluegreen-app:blue@sha256:2577629886c3f8e85400c83e7a23af2a18e9df440e7334356548d32f4fc64343
           ports:
             - containerPort: 3000
           resources:
