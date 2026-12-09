@@ -85,4 +85,41 @@ Client -> NodePort Service `bluegreen-svc` (selector `app=bluegreen-demo, versio
 - This is a blue-green deployment demonstration. A real application with a shared database would need backward-compatible (expand/contract) schema changes so both versions can run against the same data during a release.
 - The cluster is single-node, so replica spreading across nodes and node-failure recovery were not tested.
 - Hardening: non-root, no privilege escalation, `seccompProfile: RuntimeDefault`. A read-only root filesystem was not evaluated.
-- Images use the `blue` and `green` tags; unique commit-based tags and digest pinning are future improvements.
+- Images are published as `blue`/`1.0.0-blue` and `green`/`1.0.0-green`, and both Deployments pin the image digest (`evidence/images.md`). The exact commit each image was built from was not recorded at build time, so it is not claimed.
+- Not done: a realistic application endpoint (the app returns its version for every path, including unknown ones), a load test to size resources, and a read-only root filesystem test. CPU/memory values (50m/32Mi requests, 200m/64Mi limits) are starting values, not measured.
+- Anti-affinity or topology spread would only matter with several nodes, so it was not added.
+
+
+## Service selector and Deployment labels
+
+| Object | Labels / selector | Role |
+|---|---|---|
+| `app-blue` pods | `app=bluegreen-demo, version=blue` | blue release, 2 replicas |
+| `app-green` pods | `app=bluegreen-demo, version=green` | green release, 2 replicas |
+| Service `bluegreen-svc` | selector `app=bluegreen-demo, version=<blue or green>` | the only traffic switch; NodePort 30191 |
+
+A pod receives traffic only if its labels match the Service selector **and** its readiness probe passes. The inactive version keeps running and Ready, which is what makes rollback a one-line selector change.
+
+## Readiness and liveness
+
+- **Readiness** (`/health`, every 5 s): decides whether a pod is in the Service endpoints. A failing pod is removed from traffic but not restarted.
+- **Liveness** (`/health`, every 10 s): restarts a container that stops responding.
+- `/health` only checks that the process answers; it does not check dependencies.
+
+## Evidence (all executed on this single-node cluster)
+
+| Test | Result | File |
+|---|---|---|
+| Delete one active (blue) pod | 8 samples of 5 requests, all 5/5 from blue; pod replaced | `evidence/resilience-test.log` |
+| Delete one inactive (green) pod | replaced, rollout completed | `evidence/resilience-test.log` |
+| Switch to a target whose new pod is not Ready | `REJECTED`, exit 1, blue kept serving (10/10), selector stayed `blue` | `evidence/unhealthy-test.log`, `evidence/release.log` |
+| Earlier failed green release | rejected, blue kept serving | `evidence/failed-release.log` |
+| Image digests and versions | each image reports its own version | `evidence/images.md` |
+
+**Caveat on the unready test.** The app cannot make `/health` fail, so the unready target was simulated by replacing the readiness probe with an always-failing exec probe on green. It shows that the release process rejects an unready target. It does not test a failing HTTP health endpoint or a dependency failure.
+
+**Not demonstrated:** automatic rollback after a post-switch failure (the code path exists in `switch.sh` but no test triggered it), node failure, and behaviour under load.
+
+## Capacity
+
+Both versions run at once (4 pods). At the time of testing the node had room for them alongside other workloads, but CPU requests were close to the node's limit when other projects were running, so a release should check `kubectl describe node` first.
